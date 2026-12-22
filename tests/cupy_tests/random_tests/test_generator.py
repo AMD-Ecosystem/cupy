@@ -10,7 +10,6 @@ import pytest
 
 import cupy
 from cupy import cuda
-from cupy.cuda import runtime
 from cupy.random import _generator
 from cupy import testing
 from cupy.testing import _condition
