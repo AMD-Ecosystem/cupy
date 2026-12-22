@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import unittest
 import warnings
 
@@ -103,8 +102,6 @@ class TestMatrixNorm:
                                  accept_error=(ValueError,
                                                NotImplementedError))
     def test_matrix_norm(self, xp, sp):
-        if runtime.is_hip and self.ord in (1, -1, numpy.inf, -numpy.inf):
-            pytest.xfail('csc spmv is buggy')
         if self.ord == 2:
             pytest.xfail('ord=2 is not implemented in cupy')
         if (self.dtype == numpy.float32
@@ -141,11 +138,6 @@ class TestVectorNorm:
     @testing.numpy_cupy_allclose(rtol=1e-3, atol=1e-4, sp_name='sp',
                                  accept_error=(ValueError,))
     def test_vector_norm(self, xp, sp):
-        if runtime.is_hip:
-            if (self.axis in (0, (-2,))
-                    and self.ord in (-2, -1, 0, 1, 2, None)):
-                pytest.xfail('csc spmv is buggy')
-
         if testing.installed('scipy>=1.18'):
             # SciPy 1.18 rewrote `scipy.sparse.linalg.norm`; three of the
             # changes are not mirrored in CuPy yet, one per condition below.
@@ -222,9 +214,6 @@ class TestEigsh:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=tol, atol=tol, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
-
         a = self._make_matrix(dtype, xp)
         a = sp.coo_matrix(a).asformat(format)
         if self.use_linear_operator:
@@ -559,8 +548,6 @@ class TestEigshSM:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=tol, atol=tol, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
         a = self._make_matrix(dtype, xp)
         a_norm = xp.linalg.norm(a)
         a = sp.coo_matrix(a).asformat(format)
@@ -944,9 +931,6 @@ class TestSvds:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=tol, atol=tol, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format in ('csr', 'csc'):
-            pytest.xfail('may be buggy')  # trans=True
-
         a = self._make_matrix(dtype, xp)
         a = sp.coo_matrix(a).asformat(format)
         if self.use_linear_operator:
@@ -1190,9 +1174,6 @@ class TestCg:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=1e-5, atol=1e-5, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
-
         a, M = self._make_matrix(dtype, xp)
         a = sp.coo_matrix(a).asformat(format)
         if self.use_linear_operator:
@@ -1329,9 +1310,6 @@ class TestBicgstab:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=1e-5, atol=1e-5, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
-
         a, M = self._make_matrix(dtype, xp)
         a = sp.coo_matrix(a).asformat(format)
         if self.use_linear_operator:
@@ -1475,9 +1453,6 @@ class TestGmres:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=1e-5, atol=1e-5, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
-
         a, M = self._make_matrix(dtype, xp)
         a = sp.coo_matrix(a).asformat(format)
         if self.use_linear_operator:
@@ -1585,18 +1560,6 @@ class TestGmresInfo:
         assert info != 0
 
 
-def skip_HIP_spMM_error(outer=()):
-    def decorator(impl):
-        @functools.wraps(impl)
-        def test_func(self, *args, **kw):
-            if (runtime.is_hip and self.inner_modification == 'sparse'
-                    and self.outer_modification in outer):
-                pytest.xfail('spMM is buggy')  # trans=True
-            impl(self, *args, **kw)
-        return test_func
-    return decorator
-
-
 @testing.parameterize(*testing.product({
     'dtype': [numpy.float32, numpy.float64, numpy.complex64, numpy.complex128],
     'outer_modification': [
@@ -1673,7 +1636,6 @@ class TestLinearOperator:
     # TODO: call `matmat` for it before allowing SciPy 1.20.
     @pytest.mark.filterwarnings(
         "ignore:Calling `matvec` on 'column vectors':FutureWarning")
-    @skip_HIP_spMM_error(outer=('transpose', 'hermitian'))
     @testing.numpy_cupy_allclose(sp_name='sp', rtol=1e-6)
     def test_matvec(self, xp, sp):
         linop = self._generate_linear_operator(xp, sp)
@@ -1681,7 +1643,6 @@ class TestLinearOperator:
         x_2dim = testing.shaped_random((self.N, 1), xp, self.dtype)
         return linop.matvec(x_1dim), linop.matvec(x_2dim)
 
-    @skip_HIP_spMM_error(outer=('transpose', 'hermitian'))
     @testing.numpy_cupy_allclose(
         sp_name='sp', rtol=1e-6, contiguous_check=False)
     def test_matmat(self, xp, sp):
@@ -1693,7 +1654,6 @@ class TestLinearOperator:
     # TODO: call `rmatmat` for it before allowing SciPy 1.20.
     @pytest.mark.filterwarnings(
         "ignore:Calling `rmatvec` on 'column vectors':FutureWarning")
-    @skip_HIP_spMM_error(outer=('normal',))
     @testing.numpy_cupy_allclose(sp_name='sp', rtol=1e-6)
     def test_rmatvec(self, xp, sp):
         linop = self._generate_linear_operator(xp, sp)
@@ -1701,7 +1661,6 @@ class TestLinearOperator:
         x_2dim = testing.shaped_random((self.M, 1), xp, self.dtype)
         return linop.rmatvec(x_1dim), linop.rmatvec(x_2dim)
 
-    @skip_HIP_spMM_error(outer=('normal',))
     @testing.numpy_cupy_allclose(
         sp_name='sp', rtol=1e-6, contiguous_check=False)
     def test_rmatmat(self, xp, sp):
@@ -1709,7 +1668,6 @@ class TestLinearOperator:
         x = testing.shaped_random((self.M, 8), xp, self.dtype)
         return linop.rmatmat(x)
 
-    @skip_HIP_spMM_error(outer=('transpose', 'hermitian'))
     @testing.numpy_cupy_allclose(
         sp_name='sp', rtol=1e-6, contiguous_check=False)
     def test_dot(self, xp, sp):
@@ -1719,7 +1677,6 @@ class TestLinearOperator:
         x2 = testing.shaped_random((self.N, 8), xp, self.dtype)
         return linop.dot(x0), linop.dot(x1), linop.dot(x2)
 
-    @skip_HIP_spMM_error(outer=('transpose', 'hermitian'))
     @testing.numpy_cupy_allclose(
         sp_name='sp', rtol=1e-6, contiguous_check=False)
     def test_mul(self, xp, sp):
@@ -2161,16 +2118,6 @@ class TestLOBPCG:
 # test class for testing against diagonal matrices overall various data types
 class TestLOBPCGForDiagInput:
 
-    @pytest.fixture(autouse=True)
-    def setUp(self):
-        if runtime.is_hip:
-            if driver.get_build_version() < 402:
-                pytest.skip('syevj not available')
-            if (((self.A_sparsity is True) or (self.B_sparsity is True)
-                    or (self.preconditioner_sparsity is True))
-                    and self.sparse_format == 'csc'):
-                pytest.xfail('spMM not working')
-
     @testing.numpy_cupy_allclose(rtol=1e-5, atol=1e-5, sp_name='sp',
                                  contiguous_check=False)
     @pytest.mark.slow
@@ -2357,9 +2304,6 @@ class TestLsmr:
     @testing.for_float_dtypes(no_float16=True)
     @testing.numpy_cupy_allclose(rtol=1e-1, atol=1e-1, sp_name='sp')
     def test_sparse(self, xp, sp, dtype):
-        if runtime.is_hip and self.format in ('csr', 'csc'):
-            pytest.xfail('may be buggy')  # trans=True
-
         if (self.damp == 0 and self.x0 == 'ones' and self.n != 20):
             pytest.skip()
         a = self._make_matrix(xp, dtype)
@@ -2462,9 +2406,6 @@ class TestCgs:
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_allclose(rtol=1e-5, atol=1e-5, sp_name='sp')
     def test_sparse(self, format, dtype, xp, sp):
-        if runtime.is_hip and format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
-
         a, M = self._make_matrix(dtype, xp)
         a = sp.coo_matrix(a).asformat(format)
         if self.use_linear_operator:
@@ -2584,8 +2525,6 @@ class TestMinres:
     @testing.numpy_cupy_allclose(rtol=1e-5, atol=1e-5, sp_name='sp',
                                  type_check=False)
     def test_sparse(self, xp, sp):
-        if runtime.is_hip and self.format == 'csc':
-            pytest.xfail('may be buggy')  # trans=True
         a, M = self._make_matrix(xp)
         a = sp.coo_matrix(a).asformat(self.format)
         if self.use_linear_operator:

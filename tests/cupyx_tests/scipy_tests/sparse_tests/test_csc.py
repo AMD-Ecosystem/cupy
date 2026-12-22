@@ -453,6 +453,7 @@ class TestCscMatrixScipyComparison:
                 cupyx.cusparse.getVersion() == 11301 and
                 self.dtype == cupy.complex128):
             pytest.xfail('Known to fail on CUDA 11.2 for Windows')
+
     @property
     def make(self):
         return globals()[self.make_method]
@@ -623,14 +624,6 @@ class TestCscMatrixScipyComparison:
 
     @testing.numpy_cupy_allclose(sp_name='sp', contiguous_check=False)
     def test_dot_dense_matrix(self, xp, sp):
-        if runtime.is_hip:
-            if driver.get_build_version() < 400:
-                pytest.skip('no working implementation')
-            # no idea what's wrong...
-            elif self.make_method in (
-                    '_make', '_make_unordered', '_make_duplicate'):
-                pytest.xfail('spMM raises HIPSPARSE_STATUS_INVALID_VALUE')
-
         m = self.make(xp, sp, self.dtype)
         x = xp.arange(8).reshape(4, 2).astype(self.dtype)
         return m.dot(x)
@@ -810,14 +803,6 @@ class TestCscMatrixScipyComparison:
 
     @testing.numpy_cupy_allclose(sp_name='sp', contiguous_check=False)
     def test_mul_dense_matrix(self, xp, sp):
-        if runtime.is_hip:
-            if driver.get_build_version() < 400:
-                pytest.skip('no working implementation')
-            # no idea what's wrong...
-            elif self.make_method in (
-                    '_make', '_make_unordered', '_make_duplicate'):
-                pytest.xfail('spMM raises HIPSPARSE_STATUS_INVALID_VALUE')
-
         m = self.make(xp, sp, self.dtype)
         x = xp.arange(8).reshape(4, 2).astype(self.dtype)
         return m * x
