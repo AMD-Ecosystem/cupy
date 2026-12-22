@@ -159,8 +159,8 @@ def _csr_indptr_to_coo_rows(nnz, Bp):
     # constructing a whole COO object.
     handle = device.get_cusparse_handle()
     if runtime.is_hip and nnz == 0:
-        raise ValueError('hipSPARSE currently cannot handle '
-                         'sparse matrices with null ptrs')
+        # hipSPARSE does not accept the null pointers of empty arrays
+        return out_rows
     cusparse.xcsr2coo(
         handle, Bp.data.ptr, nnz, Bp.size-1, out_rows.data.ptr,
         cusparse.CUSPARSE_INDEX_BASE_ZERO)

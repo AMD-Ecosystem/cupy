@@ -1631,10 +1631,11 @@ def dense2csr(x):
         x.data.ptr, m, nnz_per_row.data.ptr, nnz.ctypes.data)
 
     nnz = int(nnz)
-    if _runtime.is_hip:
-        if nnz == 0:
-            raise ValueError('hipSPARSE currently cannot handle '
-                             'sparse matrices with null ptrs')
+    if _runtime.is_hip and nnz == 0:
+        # hipSPARSE does not accept the null pointers of empty arrays
+        y = cupyx.scipy.sparse.csr_matrix(x.shape, dtype=x.dtype)
+        y.has_canonical_format = True
+        return y
     data = _cupy.empty(nnz, x.dtype)
     indptr = _cupy.empty(m + 1, 'i')
     indices = _cupy.empty(nnz, 'i')
@@ -2243,10 +2244,10 @@ def denseToSparse(x, format='csr'):
     _cusparse.spMatGetSize(desc_y.desc, num_rows_tmp.ctypes.data,
                            num_cols_tmp.ctypes.data, nnz.ctypes.data)
     nnz = int(nnz)
-    if _runtime.is_hip:
-        if nnz == 0:
-            raise ValueError('hipSPARSE currently cannot handle '
-                             'sparse matrices with null ptrs')
+    if _runtime.is_hip and nnz == 0:
+        # hipSPARSE does not accept the null pointers of empty arrays
+        y.has_canonical_format = True
+        return y
     if format == 'csr':
         indptr = y.indptr
         indices = _cupy.empty(nnz, 'i')
@@ -2305,6 +2306,11 @@ def sparseToDense(x, out=None):
         if out.dtype != dtype:
             raise ValueError('out dtype mismatch')
 
+    if _runtime.is_hip and x.nnz == 0:
+        # hipSPARSE does not accept the null pointers of empty arrays
+        out[...] = 0
+        return out
+
     desc_x = SpMatDescriptor.create(x)
     desc_out = DnMatDescriptor.create(out)
     algo = _cusparse.CUSPARSE_SPARSETODENSE_ALG_DEFAULT
@@ -2312,10 +2318,6 @@ def sparseToDense(x, out=None):
     buff_size = _cusparse.sparseToDense_bufferSize(handle, desc_x.desc,
                                                    desc_out.desc, algo)
     buff = _cupy.empty(buff_size, _cupy.int8)
-    if _runtime.is_hip:
-        if x.nnz == 0:
-            raise ValueError('hipSPARSE currently cannot handle '
-                             'sparse matrices with null ptrs')
     _cusparse.sparseToDense(handle, desc_x.desc,
                             desc_out.desc, algo, buff.data.ptr)
 

@@ -210,7 +210,6 @@ class TestCsrMatrix:
         cupy.testing.assert_array_equal(n.indices, [1, 3, 2])
         cupy.testing.assert_array_equal(n.indptr, [0, 2, 2, 3])
 
-    @pytest.mark.xfail(runtime.is_hip, reason='hipSPARSE handles nnz=0 badly')
     def test_init_dense_empty(self):
         m = cupy.array([[0, 0, 0, 0],
                         [0, 0, 0, 0],
@@ -497,13 +496,6 @@ class TestCsrMatrixScipyComparison:
                 cupyx.cusparse.getVersion() == 11301 and
                 self.dtype == cupy.complex128):
             pytest.xfail('Known to fail on CUDA 11.2 for Windows')
-        if runtime.is_hip:
-            if self.make_method in ('_make_empty', '_make_shape'):
-                # xcsr2coo, xcsrgemm2Nnz, csrmm2, nnz_compress, ... could raise
-                # HIPSPARSE_STATUS_INVALID_VALUE, maybe because we have a zero
-                # matrix (nnz=0)?
-                pytest.xfail('may be buggy')
-
     @property
     def make(self):
         return globals()[self.make_method]

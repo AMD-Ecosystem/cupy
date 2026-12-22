@@ -285,13 +285,6 @@ class TestDiaMatrixInit:
 @unittest.skipUnless(scipy_available, 'requires scipy')
 class TestDiaMatrixScipyComparison(unittest.TestCase):
 
-    def setUp(self):
-        if runtime.is_hip:
-            if self.make_method in ('_make_empty',):
-                # xcsr2coo could raise HIPSPARSE_STATUS_INVALID_VALUE, maybe
-                # because we have a zero matrix (nnz=0)?
-                pytest.xfail('may be buggy')
-
     @property
     def make(self):
         return globals()[self.make_method]

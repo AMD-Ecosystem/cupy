@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import itertools
 
 import numpy
@@ -13,7 +12,6 @@ except ImportError:
 import cupy
 import cupyx
 from cupy import testing
-from cupy.cuda import runtime
 from cupyx.scipy import sparse
 
 
@@ -400,21 +398,6 @@ class TestSliceIndexing(IndexingTestBase):
         return res
 
 
-def skip_HIP_0_size_matrix():
-    def decorator(impl):
-        @functools.wraps(impl)
-        def test_func(self, *args, **kw):
-            try:
-                impl(self, *args, **kw)
-            except AssertionError as e:
-                if runtime.is_hip:
-                    assert 'ValueError: hipSPARSE' in str(e)
-                    pytest.xfail('may be buggy')
-                raise
-        return test_func
-    return decorator
-
-
 def _check_bounds(indices, n_rows, n_cols, **kwargs):
     if not isinstance(indices, tuple):
         indices = (indices,)
@@ -458,7 +441,6 @@ def _check_bounds(indices, n_rows, n_cols, **kwargs):
 @testing.with_requires('scipy')
 class TestArrayIndexing(IndexingTestBase):
 
-    @skip_HIP_0_size_matrix()
     @testing.for_dtypes('fdFD')
     @testing.numpy_cupy_array_equal(
         sp_name='sp', type_check=False, accept_error=IndexError)
@@ -468,7 +450,6 @@ class TestArrayIndexing(IndexingTestBase):
         _check_shares_memory(xp, sp, a, res)
         return res
 
-    @skip_HIP_0_size_matrix()
     @testing.with_requires('scipy>=1.15.0')
     @testing.for_dtypes('fdFD')
     @testing.for_dtypes('il', name='ind_dtype')
@@ -481,7 +462,6 @@ class TestArrayIndexing(IndexingTestBase):
         _check_shares_memory(xp, sp, a, res)
         return res
 
-    @skip_HIP_0_size_matrix()
     @testing.with_requires('scipy>=1.15.0')
     @testing.for_dtypes('fdFD')
     @testing.for_dtypes('il', name='ind_dtype')
