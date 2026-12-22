@@ -89,6 +89,68 @@ class TestDeviceAttributes(unittest.TestCase):
         # test a specific attribute that would be present on any supported GPU
         assert 'MaxThreadsPerBlock' in attributes
 
+    @unittest.skipUnless(cuda.runtime.is_hip, 'For ROCm/HIP environment')
+    def test_device_attributes_values(self):
+        # hipDeviceGetAttribute and hipGetDeviceProperties must agree
+        attributes = cuda.Device().attributes
+        props = cuda.runtime.getDeviceProperties(cuda.Device().id)
+        block, grid = props['maxThreadsDim'], props['maxGridSize']
+        tex2d, tex3d = props['maxTexture2D'], props['maxTexture3D']
+        expected = {
+            'MaxThreadsPerBlock': props['maxThreadsPerBlock'],
+            'MaxBlockDimX': block[0],
+            'MaxBlockDimY': block[1],
+            'MaxBlockDimZ': block[2],
+            'MaxGridDimX': grid[0],
+            'MaxGridDimY': grid[1],
+            'MaxGridDimZ': grid[2],
+            'MaxSharedMemoryPerBlock': props['sharedMemPerBlock'],
+            'TotalConstantMemory': props['totalConstMem'],
+            'WarpSize': props['warpSize'],
+            'MaxPitch': props['memPitch'],
+            'MaxRegistersPerBlock': props['regsPerBlock'],
+            'ClockRate': props['clockRate'],
+            'TextureAlignment': props['textureAlignment'],
+            'MultiProcessorCount': props['multiProcessorCount'],
+            'KernelExecTimeout': props['kernelExecTimeoutEnabled'],
+            'Integrated': props['integrated'],
+            'CanMapHostMemory': props['canMapHostMemory'],
+            'ComputeMode': props['computeMode'],
+            'MaxTexture1DWidth': props['maxTexture1D'],
+            'MaxTexture2DWidth': tex2d[0],
+            'MaxTexture2DHeight': tex2d[1],
+            'MaxTexture3DWidth': tex3d[0],
+            'MaxTexture3DHeight': tex3d[1],
+            'MaxTexture3DDepth': tex3d[2],
+            'ConcurrentKernels': props['concurrentKernels'],
+            'EccEnabled': props['ECCEnabled'],
+            'PciBusId': props['pciBusID'],
+            'PciDeviceId': props['pciDeviceID'],
+            'PciDomainId': props['pciDomainID'],
+            'MemoryClockRate': props['memoryClockRate'],
+            'GlobalMemoryBusWidth': props['memoryBusWidth'],
+            'L2CacheSize': props['l2CacheSize'],
+            'MaxThreadsPerMultiProcessor':
+                props['maxThreadsPerMultiProcessor'],
+            'TexturePitchAlignment': props['texturePitchAlignment'],
+            'MaxSharedMemoryPerMultiprocessor':
+                props['maxSharedMemoryPerMultiProcessor'],
+            'ManagedMemory': props['managedMemory'],
+            'IsMultiGpuBoard': props['isMultiGpuBoard'],
+            'PageableMemoryAccess': props['pageableMemoryAccess'],
+            'ConcurrentManagedAccess': props['concurrentManagedAccess'],
+            'CooperativeLaunch': props['cooperativeLaunch'],
+            'CooperativeMultiDeviceLaunch':
+                props['cooperativeMultiDeviceLaunch'],
+            'PageableMemoryAccessUsesHostPageTables':
+                props['pageableMemoryAccessUsesHostPageTables'],
+            'DirectManagedMemAccessFromHost':
+                props['directManagedMemAccessFromHost'],
+        }
+        assert {k: attributes.get(k) for k in expected} == expected
+        assert attributes['MaxThreadsPerBlock'] > 0
+        assert attributes['WarpSize'] in (32, 64)
+
     def test_device_attributes_error(self):
         with pytest.raises(cuda.runtime.CUDARuntimeError):
             # try to retrieve attributes from a non-existent device

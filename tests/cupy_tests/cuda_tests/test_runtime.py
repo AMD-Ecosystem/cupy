@@ -5,6 +5,7 @@ import pickle
 import pytest
 
 import cupy
+from cupy import _environment
 from cupy.cuda import driver
 from cupy.cuda import pinned_memory
 from cupy.cuda import runtime
@@ -80,3 +81,70 @@ def test_pointer_get_memory_type():
                 == runtime.memoryTypeManaged)
     finally:
         runtime.free(managed)
+
+
+# The HIP names that are not the CUDA ones with another prefix.
+_hip_names = {
+    'cudaDevAttrGlobalMemoryBusWidth': 'hipDeviceAttributeMemoryBusWidth',
+    'cudaDevAttrGpuOverlap': 'hipDeviceAttributeDeviceOverlap',
+    'cudaDevAttrMaxBlocksPerMultiprocessor':
+        'hipDeviceAttributeMaxBlocksPerMultiProcessor',
+    'cudaDevAttrMaxSharedMemoryPerBlockOptin':
+        'hipDeviceAttributeSharedMemPerBlockOptin',
+    'cudaDevAttrMaxSharedMemoryPerMultiprocessor':
+        'hipDeviceAttributeSharedMemPerMultiprocessor',
+    'cudaDevAttrMaxSurface1DWidth': 'hipDeviceAttributeMaxSurface1D',
+    'cudaDevAttrMaxSurfaceCubemapWidth':
+        'hipDeviceAttributeMaxSurfaceCubemap',
+    'cudaDevAttrMaxTexture1DLinearWidth':
+        'hipDeviceAttributeMaxTexture1DLinear',
+    'cudaDevAttrMaxTexture1DMipmappedWidth':
+        'hipDeviceAttributeMaxTexture1DMipmap',
+    'cudaDevAttrMaxTextureCubemapWidth':
+        'hipDeviceAttributeMaxTextureCubemap',
+    'cudaDevAttrMultiProcessorCount':
+        'hipDeviceAttributeMultiprocessorCount',
+    'cudaDevAttrReservedSharedMemoryPerBlock':
+        'hipDeviceAttributeReservedSharedMemPerBlock',
+}
+
+
+_not_in_hip = {
+    'cudaGraphDebugDotFlagsConditionalNodeParams',
+    'cudaLimitDevRuntimePendingLaunchCount',
+    'cudaLimitDevRuntimeSyncDepth',
+    'cudaLimitMaxL2FetchGranularity',
+    'streamLegacy',
+}
+
+
+def _hip_name(name):
+    if name in _hip_names:
+        return _hip_names[name]
+    for cuda, hip in (('cudaDevAttr', 'hipDeviceAttribute'),
+                      ('cuda', 'hip'), ('CUDA_', 'HIP_'),
+                      ('hostAlloc', 'hipHostMalloc')):
+        if name.startswith(cuda):
+            return hip + name[len(cuda):]
+    return 'hip' + name[0].upper() + name[1:]
+
+
+@pytest.mark.skipif(not runtime.is_hip, reason='For ROCm/HIP environment')
+@pytest.mark.skipif(_environment.get_hipcc_path() is None,
+                    reason='hipcc is not found')
+def test_constants_match_hip_header():
+    # hipcc sees the HIP runtime header, so a kernel can return its values
+    values = {k: int(v) for k, v in vars(runtime).items()
+              if isinstance(v, int) and not k.startswith('_')
+              and k != 'is_hip' and k not in _not_in_hip}
+    assert len(values) > 100
+    code = '#include <hip/hip_runtime.h>\n#include <hip/library_types.h>\n'
+    code += 'extern "C" __global__ void header_values(int* out) {\n'
+    for i, name in enumerate(values):
+        code += f'  out[{i}] = (int)(intptr_t){_hip_name(name)};\n'
+    code += '}\n'
+    out = cupy.empty(len(values), dtype=cupy.int32)
+    mod = cupy.RawModule(code=code, backend='nvcc')
+    mod.get_function('header_values')((1,), (1,), (out,))
+    header = dict(zip(values, out.get().tolist()))
+    assert values == header

@@ -122,131 +122,119 @@ cpdef enum:
 # of backward compatibility and no flexible Cython macro (IF/ELSE), we
 # have to duplicate the enum. (CUDA and HIP use different values!)
 IF CUPY_HIP_VERSION > 0:
-    # separate in groups of 10 for easier counting...
-    cpdef enum:
-        cudaDevAttrMaxThreadsPerBlock = 0
-        cudaDevAttrMaxBlockDimX
-        cudaDevAttrMaxBlockDimY
-        cudaDevAttrMaxBlockDimZ
-        cudaDevAttrMaxGridDimX
-        cudaDevAttrMaxGridDimY
-        cudaDevAttrMaxGridDimZ
-        cudaDevAttrMaxSharedMemoryPerBlock
-        cudaDevAttrTotalConstantMemory
-        cudaDevAttrWarpSize
-
-        cudaDevAttrMaxRegistersPerBlock
-        cudaDevAttrClockRate
-        cudaDevAttrMemoryClockRate
-        cudaDevAttrGlobalMemoryBusWidth
-        cudaDevAttrMultiProcessorCount
-        cudaDevAttrComputeMode
-        cudaDevAttrL2CacheSize
-        cudaDevAttrMaxThreadsPerMultiProcessor
-        # The following are exposed as "deviceAttributeCo..."
-        # cudaDevAttrComputeCapabilityMajor
-        # cudaDevAttrComputeCapabilityMinor
-
-        cudaDevAttrConcurrentKernels = 20
-        cudaDevAttrPciBusId
-        cudaDevAttrPciDeviceId
-        cudaDevAttrMaxSharedMemoryPerMultiprocessor
-        cudaDevAttrIsMultiGpuBoard
-        cudaDevAttrIntegrated
-        cudaDevAttrCooperativeLaunch
-        cudaDevAttrCooperativeMultiDeviceLaunch
-        cudaDevAttrMaxTexture1DWidth
-        cudaDevAttrMaxTexture2DWidth
-
-        cudaDevAttrMaxTexture2DHeight
-        cudaDevAttrMaxTexture3DWidth
-        cudaDevAttrMaxTexture3DHeight
-        cudaDevAttrMaxTexture3DDepth
-        # The following attributes do not exist in CUDA and cause segfaults
-        # if we try to access them
-        # hipDeviceAttributeHdpMemFlushCntl
-        # hipDeviceAttributeHdpRegFlushCntl
-        cudaDevAttrMaxPitch = 36
-        cudaDevAttrTextureAlignment
-        cudaDevAttrTexturePitchAlignment
-        cudaDevAttrKernelExecTimeout
-
-        cudaDevAttrCanMapHostMemory
-        cudaDevAttrEccEnabled
-        cudaDevAttrMemoryPoolsSupported = 0
-        # The following attributes do not exist in CUDA
-        # hipDeviceAttributeCooperativeMultiDeviceUnmatchedFunc
-        # hipDeviceAttributeCooperativeMultiDeviceUnmatchedGridDim
-        # hipDeviceAttributeCooperativeMultiDeviceUnmatchedBlockDim
-        # hipDeviceAttributeCooperativeMultiDeviceUnmatchedSharedMem
-
-        # The rest do not have HIP correspondence...
-        # TODO(leofang): should we expose them anyway, with a value -1 to
-        # indicate they cannot be used in HIP?
-        # cudaDevAttrGpuOverlap
-        # cudaDevAttrMaxTexture2DLayeredWidth
-        # cudaDevAttrMaxTexture2DLayeredHeight
-        # cudaDevAttrMaxTexture2DLayeredLayers
-        # cudaDevAttrSurfaceAlignment
-        # cudaDevAttrTccDriver
-        # cudaDevAttrAsyncEngineCount
-        # cudaDevAttrUnifiedAddressing
-        # cudaDevAttrMaxTexture1DLayeredWidth
-        # cudaDevAttrMaxTexture1DLayeredLayers
-        # cudaDevAttrMaxTexture2DGatherWidth
-        # cudaDevAttrMaxTexture2DGatherHeight
-        # cudaDevAttrMaxTexture3DWidthAlt
-        # cudaDevAttrMaxTexture3DHeightAlt
-        # cudaDevAttrMaxTexture3DDepthAlt
-        # cudaDevAttrPciDomainId
-        # cudaDevAttrMaxTextureCubemapWidth
-        # cudaDevAttrMaxTextureCubemapLayeredWidth
-        # cudaDevAttrMaxTextureCubemapLayeredLayers
-        # cudaDevAttrMaxSurface1DWidth
-        # cudaDevAttrMaxSurface2DWidth
-        # cudaDevAttrMaxSurface2DHeight
-        # cudaDevAttrMaxSurface3DWidth
-        # cudaDevAttrMaxSurface3DHeight
-        # cudaDevAttrMaxSurface3DDepth
-        # cudaDevAttrMaxSurface1DLayeredWidth
-        # cudaDevAttrMaxSurface1DLayeredLayers
-        # cudaDevAttrMaxSurface2DLayeredWidth
-        # cudaDevAttrMaxSurface2DLayeredHeight
-        # cudaDevAttrMaxSurface2DLayeredLayers
-        # cudaDevAttrMaxSurfaceCubemapWidth
-        # cudaDevAttrMaxSurfaceCubemapLayeredWidth
-        # cudaDevAttrMaxSurfaceCubemapLayeredLayers
-        # cudaDevAttrMaxTexture1DLinearWidth
-        # cudaDevAttrMaxTexture2DLinearWidth
-        # cudaDevAttrMaxTexture2DLinearHeight
-        # cudaDevAttrMaxTexture2DLinearPitch
-        # cudaDevAttrMaxTexture2DMipmappedWidth
-        # cudaDevAttrMaxTexture2DMipmappedHeight
-        # cudaDevAttrMaxTexture1DMipmappedWidth
-        # cudaDevAttrStreamPrioritiesSupported
-        # cudaDevAttrGlobalL1CacheSupported
-        # cudaDevAttrLocalL1CacheSupported
-        # cudaDevAttrMaxRegistersPerMultiprocessor
-        # cudaDevAttrMultiGpuBoardGroupID
-        # cudaDevAttrHostNativeAtomicSupported
-        # cudaDevAttrSingleToDoublePrecisionPerfRatio
-        # cudaDevAttrComputePreemptionSupported
-        # cudaDevAttrCanUseHostPointerForRegisteredMem
-        # cudaDevAttrReserved92
-        # cudaDevAttrReserved93
-        # cudaDevAttrReserved94
-        # cudaDevAttrMaxSharedMemoryPerBlockOptin
-        # cudaDevAttrCanFlushRemoteWrites
-        # cudaDevAttrHostRegisterSupported
-    IF CUPY_HIP_VERSION >= 310:
+    # Take the values from the HIP header, because HIP has renumbered
+    # hipDeviceAttribute_t. The order follows the CUDA block below.
+    # Left out: attributes that HIP reports as several ints at once (layered
+    # and gather textures, 2D/3D surfaces), which would overrun the output of
+    # deviceGetAttribute, and the ones without a HIP counterpart.
+    cdef extern from "hip/hip_runtime_api.h" nogil:
         cpdef enum:
-            # hipDeviceAttributeAsicRevision  # does not exist in CUDA
-            cudaDevAttrManagedMemory = 47
-            cudaDevAttrDirectManagedMemAccessFromHost
-            cudaDevAttrConcurrentManagedAccess
-
-            cudaDevAttrPageableMemoryAccess
-            cudaDevAttrPageableMemoryAccessUsesHostPageTables
+            cudaDevAttrMaxThreadsPerBlock \
+                "hipDeviceAttributeMaxThreadsPerBlock"
+            cudaDevAttrMaxBlockDimX "hipDeviceAttributeMaxBlockDimX"
+            cudaDevAttrMaxBlockDimY "hipDeviceAttributeMaxBlockDimY"
+            cudaDevAttrMaxBlockDimZ "hipDeviceAttributeMaxBlockDimZ"
+            cudaDevAttrMaxGridDimX "hipDeviceAttributeMaxGridDimX"
+            cudaDevAttrMaxGridDimY "hipDeviceAttributeMaxGridDimY"
+            cudaDevAttrMaxGridDimZ "hipDeviceAttributeMaxGridDimZ"
+            cudaDevAttrMaxSharedMemoryPerBlock \
+                "hipDeviceAttributeMaxSharedMemoryPerBlock"
+            cudaDevAttrTotalConstantMemory \
+                "hipDeviceAttributeTotalConstantMemory"
+            cudaDevAttrWarpSize "hipDeviceAttributeWarpSize"
+            cudaDevAttrMaxPitch "hipDeviceAttributeMaxPitch"
+            cudaDevAttrMaxRegistersPerBlock \
+                "hipDeviceAttributeMaxRegistersPerBlock"
+            cudaDevAttrClockRate "hipDeviceAttributeClockRate"
+            cudaDevAttrTextureAlignment "hipDeviceAttributeTextureAlignment"
+            cudaDevAttrGpuOverlap "hipDeviceAttributeDeviceOverlap"
+            cudaDevAttrMultiProcessorCount \
+                "hipDeviceAttributeMultiprocessorCount"
+            cudaDevAttrKernelExecTimeout "hipDeviceAttributeKernelExecTimeout"
+            cudaDevAttrIntegrated "hipDeviceAttributeIntegrated"
+            cudaDevAttrCanMapHostMemory "hipDeviceAttributeCanMapHostMemory"
+            cudaDevAttrComputeMode "hipDeviceAttributeComputeMode"
+            cudaDevAttrMaxTexture1DWidth "hipDeviceAttributeMaxTexture1DWidth"
+            cudaDevAttrMaxTexture2DWidth "hipDeviceAttributeMaxTexture2DWidth"
+            cudaDevAttrMaxTexture2DHeight \
+                "hipDeviceAttributeMaxTexture2DHeight"
+            cudaDevAttrMaxTexture3DWidth "hipDeviceAttributeMaxTexture3DWidth"
+            cudaDevAttrMaxTexture3DHeight \
+                "hipDeviceAttributeMaxTexture3DHeight"
+            cudaDevAttrMaxTexture3DDepth "hipDeviceAttributeMaxTexture3DDepth"
+            cudaDevAttrSurfaceAlignment "hipDeviceAttributeSurfaceAlignment"
+            cudaDevAttrConcurrentKernels "hipDeviceAttributeConcurrentKernels"
+            cudaDevAttrEccEnabled "hipDeviceAttributeEccEnabled"
+            cudaDevAttrPciBusId "hipDeviceAttributePciBusId"
+            cudaDevAttrPciDeviceId "hipDeviceAttributePciDeviceId"
+            cudaDevAttrTccDriver "hipDeviceAttributeTccDriver"
+            cudaDevAttrMemoryClockRate "hipDeviceAttributeMemoryClockRate"
+            cudaDevAttrGlobalMemoryBusWidth "hipDeviceAttributeMemoryBusWidth"
+            cudaDevAttrL2CacheSize "hipDeviceAttributeL2CacheSize"
+            cudaDevAttrMaxThreadsPerMultiProcessor \
+                "hipDeviceAttributeMaxThreadsPerMultiProcessor"
+            cudaDevAttrAsyncEngineCount "hipDeviceAttributeAsyncEngineCount"
+            cudaDevAttrUnifiedAddressing "hipDeviceAttributeUnifiedAddressing"
+            cudaDevAttrPciDomainId "hipDeviceAttributePciDomainId"
+            cudaDevAttrTexturePitchAlignment \
+                "hipDeviceAttributeTexturePitchAlignment"
+            cudaDevAttrMaxTextureCubemapWidth \
+                "hipDeviceAttributeMaxTextureCubemap"
+            cudaDevAttrMaxSurface1DWidth "hipDeviceAttributeMaxSurface1D"
+            cudaDevAttrMaxSurfaceCubemapWidth \
+                "hipDeviceAttributeMaxSurfaceCubemap"
+            cudaDevAttrMaxTexture1DLinearWidth \
+                "hipDeviceAttributeMaxTexture1DLinear"
+            cudaDevAttrMaxTexture1DMipmappedWidth \
+                "hipDeviceAttributeMaxTexture1DMipmap"
+            cudaDevAttrStreamPrioritiesSupported \
+                "hipDeviceAttributeStreamPrioritiesSupported"
+            cudaDevAttrGlobalL1CacheSupported \
+                "hipDeviceAttributeGlobalL1CacheSupported"
+            cudaDevAttrLocalL1CacheSupported \
+                "hipDeviceAttributeLocalL1CacheSupported"
+            cudaDevAttrMaxSharedMemoryPerMultiprocessor \
+                "hipDeviceAttributeSharedMemPerMultiprocessor"
+            cudaDevAttrMaxRegistersPerMultiprocessor \
+                "hipDeviceAttributeMaxRegistersPerMultiprocessor"
+            cudaDevAttrManagedMemory "hipDeviceAttributeManagedMemory"
+            cudaDevAttrIsMultiGpuBoard "hipDeviceAttributeIsMultiGpuBoard"
+            cudaDevAttrMultiGpuBoardGroupID \
+                "hipDeviceAttributeMultiGpuBoardGroupID"
+            cudaDevAttrHostNativeAtomicSupported \
+                "hipDeviceAttributeHostNativeAtomicSupported"
+            cudaDevAttrSingleToDoublePrecisionPerfRatio \
+                "hipDeviceAttributeSingleToDoublePrecisionPerfRatio"
+            cudaDevAttrPageableMemoryAccess \
+                "hipDeviceAttributePageableMemoryAccess"
+            cudaDevAttrConcurrentManagedAccess \
+                "hipDeviceAttributeConcurrentManagedAccess"
+            cudaDevAttrComputePreemptionSupported \
+                "hipDeviceAttributeComputePreemptionSupported"
+            cudaDevAttrCanUseHostPointerForRegisteredMem \
+                "hipDeviceAttributeCanUseHostPointerForRegisteredMem"
+            cudaDevAttrCooperativeLaunch "hipDeviceAttributeCooperativeLaunch"
+            cudaDevAttrCooperativeMultiDeviceLaunch \
+                "hipDeviceAttributeCooperativeMultiDeviceLaunch"
+            cudaDevAttrMaxSharedMemoryPerBlockOptin \
+                "hipDeviceAttributeSharedMemPerBlockOptin"
+            cudaDevAttrHostRegisterSupported \
+                "hipDeviceAttributeHostRegisterSupported"
+            cudaDevAttrPageableMemoryAccessUsesHostPageTables \
+                "hipDeviceAttributePageableMemoryAccessUsesHostPageTables"
+            cudaDevAttrDirectManagedMemAccessFromHost \
+                "hipDeviceAttributeDirectManagedMemAccessFromHost"
+            cudaDevAttrMaxBlocksPerMultiprocessor \
+                "hipDeviceAttributeMaxBlocksPerMultiProcessor"
+            cudaDevAttrReservedSharedMemoryPerBlock \
+                "hipDeviceAttributeReservedSharedMemPerBlock"
+            cudaDevAttrMemoryPoolsSupported \
+                "hipDeviceAttributeMemoryPoolsSupported"
+            cudaDevAttrMemoryPoolSupportedHandleTypes \
+                "hipDeviceAttributeMemoryPoolSupportedHandleTypes"
+            # The following are exposed as "deviceAttributeCo..."
+            # cudaDevAttrComputeCapabilityMajor
+            # cudaDevAttrComputeCapabilityMinor
 ELSE:
     # For CUDA/RTD
     cpdef enum:
