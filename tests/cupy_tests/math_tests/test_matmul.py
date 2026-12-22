@@ -353,8 +353,6 @@ class TestMatmulInt8(unittest.TestCase):
     """int8 matmul correctness against NumPy across aligned and unaligned k."""
 
     def setUp(self):
-        if cupy.cuda.runtime.is_hip:
-            pytest.skip('int8 cublasGemmEx path is NVIDIA-only')
         if int(cupy.cuda.Device().compute_capability) < 61:
             pytest.skip(
                 'CUBLAS_COMPUTE_32I requires compute capability >= 6.1')
@@ -392,6 +390,8 @@ class TestMatmulInt8(unittest.TestCase):
         reason="patches cublas.gemmEx via mock.patch.object")
     def test_fallback_emits_performance_warning(self):
         """When cuBLAS fails, PerformanceWarning is emitted before fallback."""
+        if cupy.cuda.runtime.is_hip:
+            pytest.skip('gemmEx is not used for int8 on HIP')
         from cupy import _util
         from cupy_backends.cuda.libs import cublas
         import unittest.mock as mock

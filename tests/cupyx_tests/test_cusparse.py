@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import gc
 import pickle
 import sys
@@ -58,10 +57,6 @@ class TestCsrmm:
     def test_csrmm(self):
         if not cusparse.check_availability('csrmm'):
             pytest.skip('csrmm is not available')
-        if runtime.is_hip:
-            if self.transa:
-                pytest.xfail('may be buggy')
-
         a = sparse.csr_matrix(self.a)
         b = cupy.array(self.b, order='f')
         y = cusparse.csrmm(a, b, alpha=self.alpha, transa=self.transa)
@@ -71,10 +66,6 @@ class TestCsrmm:
     def test_csrmm_with_c(self):
         if not cusparse.check_availability('csrmm'):
             pytest.skip('csrmm is not available')
-        if runtime.is_hip:
-            if self.transa:
-                pytest.xfail('may be buggy')
-
         a = sparse.csr_matrix(self.a)
         b = cupy.array(self.b, order='f')
         c = cupy.array(self.c, order='f')
@@ -113,10 +104,6 @@ class TestCsrmm2:
     def test_csrmm2(self):
         if not cusparse.check_availability('csrmm2'):
             pytest.skip('csrmm2 is not available')
-        if runtime.is_hip:
-            if self.transa:
-                pytest.xfail('may be buggy')
-
         a = sparse.csr_matrix(self.a)
         b = cupy.array(self.b, order='f')
         y = cusparse.csrmm2(
@@ -127,10 +114,6 @@ class TestCsrmm2:
     def test_csrmm2_with_c(self):
         if not cusparse.check_availability('csrmm2'):
             pytest.skip('csrmm2 is not available')
-        if runtime.is_hip:
-            if self.transa:
-                pytest.xfail('may be buggy')
-
         a = sparse.csr_matrix(self.a)
         b = cupy.array(self.b, order='f')
         c = cupy.array(self.c, order='f')
@@ -305,9 +288,6 @@ class TestCsrgemm2:
     def test_csrgemm2_abpd(self):
         if not cusparse.check_availability('csrgemm2'):
             pytest.skip('csrgemm2 is not available.')
-        if runtime.is_hip and driver.get_build_version() < 402:
-            pytest.xfail('csrgemm2 is buggy')
-
         a = sparse.csr_matrix(self.a)
         b = sparse.csr_matrix(self.b)
         d = sparse.csr_matrix(self.d)
@@ -478,10 +458,6 @@ class TestCsrmv:
     def test_csrmv(self):
         if not cusparse.check_availability('csrmv'):
             pytest.skip('csrmv is not available')
-        if runtime.is_hip:
-            if self.transa:
-                pytest.xfail('may be buggy')
-
         a = sparse.csr_matrix(self.a)
         x = cupy.array(self.x, order='f')
         y = cusparse.csrmv(
@@ -492,10 +468,6 @@ class TestCsrmv:
     def test_csrmv_with_y(self):
         if not cusparse.check_availability('csrmv'):
             pytest.skip('csrmv is not available')
-        if runtime.is_hip:
-            if self.transa:
-                pytest.xfail('may be buggy')
-
         a = sparse.csr_matrix(self.a)
         x = cupy.array(self.x, order='f')
         y = cupy.array(self.y, order='f')
@@ -634,12 +606,6 @@ class TestSpmv:
     def test_spmv(self):
         if not cusparse.check_availability('spmv'):
             pytest.skip('spmv is not available')
-        if runtime.is_hip:
-            if ((self.format == 'csr' and self.transa is True)
-                    or (self.format == 'csc' and self.transa is False)
-                    or (self.format == 'coo' and self.transa is True)):
-                pytest.xfail('may be buggy')
-
         a = self.sparse_matrix(self.a)
         if not a.has_canonical_format:
             a.sum_duplicates()
@@ -651,12 +617,6 @@ class TestSpmv:
     def test_spmv_with_y(self):
         if not cusparse.check_availability('spmv'):
             pytest.skip('spmv is not available')
-        if runtime.is_hip:
-            if ((self.format == 'csr' and self.transa is True)
-                    or (self.format == 'csc' and self.transa is False)
-                    or (self.format == 'coo' and self.transa is True)):
-                pytest.xfail('may be buggy')
-
         a = self.sparse_matrix(self.a)
         if not a.has_canonical_format:
             a.sum_duplicates()
@@ -723,11 +683,6 @@ class TestSpmm:
             pytest.skip('spmm fails on CUDA 11.5.x with COO')
         if cusparse.getVersion() == 11702 and self.format in ('csr', 'csc'):
             pytest.skip('spmm fails on CUDA 11.6.1/11.6.2 with CSR or CSC')
-        if runtime.is_hip:
-            if ((self.format == 'csr' and self.transa is True)
-                    or (self.format == 'csc' and self.transa is False)
-                    or (self.format == 'coo' and self.transa is True)):
-                pytest.xfail('may be buggy')
         m, n, k = self.dims
         self.op_a = scipy.sparse.random(m, k, density=0.5, format=self.format,
                                         dtype=self.dtype)
@@ -975,21 +930,6 @@ class TestCsrilu02:
             cusparse.csrilu02(a, level_info=self.level_info)
 
 
-def skip_HIP_0_size_matrix():
-    def decorator(impl):
-        @functools.wraps(impl)
-        def test_func(self, *args, **kw):
-            try:
-                impl(self, *args, **kw)
-            except ValueError as e:
-                if runtime.is_hip:
-                    assert 'hipSPARSE' in str(e)
-                    pytest.xfail('may be buggy')
-                raise
-        return test_func
-    return decorator
-
-
 @testing.parameterize(*testing.product({
     'shape': [(3, 4), (4, 4), (4, 3)],
     'density': [0.0, 0.5, 1.0],
@@ -998,7 +938,6 @@ def skip_HIP_0_size_matrix():
 @testing.with_requires('scipy')
 class TestSparseMatrixConversion:
 
-    @skip_HIP_0_size_matrix()
     @testing.for_dtypes('fdFD')
     def test_denseToSparse(self, dtype):
         if not cusparse.check_availability('denseToSparse'):
@@ -1009,7 +948,6 @@ class TestSparseMatrixConversion:
         assert y.format == self.format
         testing.assert_array_equal(x, y.todense())
 
-    @skip_HIP_0_size_matrix()
     @testing.for_dtypes('fdFD')
     def test_sparseToDense(self, dtype):
         if not cusparse.check_availability('sparseToDense'):
@@ -1128,9 +1066,6 @@ class TestSpsm:
     def test_spsm(self, lower, unit_diag, transa, b_order, dtype, format):
         if not cusparse.check_availability('spsm'):
             pytest.skip('spsm is not available')
-        if runtime.is_hip:
-            if format == 'coo' or b_order == 'c':
-                pytest.skip('may be buggy or not supported')
         a = self.sparse_matrix(self.a)
         b = cupy.array(self.b, order=b_order)
         c = cusparse.spsm(
@@ -1159,9 +1094,6 @@ class TestSpsm:
         # must see the values of its own right-hand side.
         if not cusparse.check_availability('spsm'):
             pytest.skip('spsm is not available')
-        if runtime.is_hip:
-            if format == 'coo' or b_order == 'c':
-                pytest.skip('may be buggy or not supported')
         a = self.sparse_matrix(self.a)
         solver = cusparse._SpSM(
             a, lower=lower, unit_diag=unit_diag, transa=transa)

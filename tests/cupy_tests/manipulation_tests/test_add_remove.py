@@ -49,8 +49,6 @@ class TestDelete:
     def test_delete_with_indices_as_int(self, xp):
         arr = xp.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         indices = 5
-        if cupy.cuda.runtime.is_hip:
-            pytest.xfail('HIP may have a bug')
         return xp.delete(arr, indices)
 
     def test_delete_array_like_input(self):

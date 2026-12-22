@@ -536,8 +536,6 @@ class TestInt8Tensordot:
     """Smoke test for cupy.tensordot with int8 dtype via tensordot_core."""
 
     def setup_method(self):
-        if cupy.cuda.runtime.is_hip:
-            pytest.skip('int8 cublasGemmEx path is NVIDIA-only')
         if int(cupy.cuda.Device().compute_capability) < 61:
             pytest.skip(
                 'CUBLAS_COMPUTE_32I requires compute capability >= 6.1')

@@ -579,25 +579,10 @@ class TestDgmm:
         cublas.dgmm(self.side, a, x, out=a)
         cupy.testing.assert_allclose(a, ref, rtol=tol, atol=tol)
 
-    _dgmm_incx_minus_one_hip_skip_condition = [
-        ('C', 'F', (9, 10), 'R'),
-        ('C', 'F', (10, 9), 'R'),
-        ('F', 'F', (9, 10), 'L'),
-        ('F', 'F', (10, 9), 'L'),
-    ]
-
-    def _check_dgmm_incx_minus_one_hip_skip_condition(self):
-        return (self.ordera, self.orderc, self.shape, self.side) in \
-            self._dgmm_incx_minus_one_hip_skip_condition
-
     @testing.for_dtypes('fdFD')
     def test_dgmm_incx_minus_one(self, dtype):
         if self.orderc != 'F':
             pytest.skip()
-        if cupy.cuda.runtime.is_hip:
-            if self._check_dgmm_incx_minus_one_hip_skip_condition():
-                pytest.xfail('HIP dgmm may have a bug')
-
         tol, a, x = self.get_data(dtype)
         if self.side == 'L':
             ref = cupy.diag(x[::-1]) @ a

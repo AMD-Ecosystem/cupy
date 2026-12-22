@@ -4,7 +4,6 @@ import numpy
 import pytest
 
 import cupy
-from cupy.cuda import driver
 from cupy.cuda import runtime
 import cupyx
 from cupy import testing
@@ -136,8 +135,6 @@ class TestPoly1d:
         a = xp.array([0, 0, 1, 2, 3, 0], dtype)
         return xp.poly1d(a).order
 
-    @pytest.mark.skipif(runtime.is_hip and driver.get_build_version() < 402,
-                        reason='syevj not available')
     @testing.for_signed_dtypes()
     @testing.numpy_cupy_allclose(rtol=1e-6)
     def test_poly1d_roots(self, xp, dtype):
@@ -533,8 +530,6 @@ class TestPolyfitParametersCombinations:
     @testing.numpy_cupy_allclose(
         atol=1e-9, accept_error=TypeError, contiguous_check=False)
     def test_polyfit_default(self, xp, dtype):
-        if runtime.is_hip and self.deg == 0:
-            pytest.xfail('ROCm/HIP may have a bug')
         x = testing.shaped_arange(self.shape1, xp, dtype)
         y = testing.shaped_arange(self.shape2, xp, dtype)
         w = x if self.weighted else None
@@ -542,9 +537,6 @@ class TestPolyfitParametersCombinations:
 
     @testing.for_all_dtypes(no_float16=True)
     def test_polyfit_full(self, dtype):
-        if runtime.is_hip and self.deg == 0:
-            pytest.xfail('ROCm/HIP may have a bug')
-
         cp_c, cp_resids, cp_rank, cp_s, cp_rcond = self._full_fit(cupy, dtype)
         np_c, np_resids, np_rank, np_s, np_rcond = self._full_fit(numpy, dtype)
 
@@ -573,8 +565,6 @@ class TestPolyfitCovMode:
 
     @testing.for_float_dtypes(no_float16=True)
     def test_polyfit_cov(self, dtype):
-        if runtime.is_hip and self.deg == 0:
-            pytest.xfail('ROCm/HIP may have a bug')
         cp_c, cp_cov = self._cov_fit(cupy, dtype)
         np_c, np_cov = self._cov_fit(numpy, dtype)
         testing.assert_allclose(cp_c, np_c, rtol=1e-5)
@@ -800,8 +790,6 @@ class TestPolyRoutinesNdim:
 @testing.parameterize(*testing.product({
     'input': [[2, -1, -2], [-4, 10, 4]],
 }))
-@pytest.mark.skipif(runtime.is_hip and driver.get_build_version() < 402,
-                    reason='syevj not available')
 class TestRootsReal:
 
     @testing.for_signed_dtypes()
@@ -827,8 +815,6 @@ class TestRootsComplex:
     @testing.for_complex_dtypes()
     @testing.numpy_cupy_allclose(rtol=1e-6)
     def test_roots_array(self, xp, dtype):
-        if runtime.is_hip and self.input == [3j, 1.5j, -3j]:
-            pytest.xfail('rocBLAS not implemented')
         a = xp.array(self.input, dtype)
         out = xp.roots(a)
         return xp.sort(out)
@@ -836,8 +822,6 @@ class TestRootsComplex:
     @testing.for_complex_dtypes()
     @testing.numpy_cupy_allclose(rtol=1e-6)
     def test_roots_poly1d(self, xp, dtype):
-        if runtime.is_hip and self.input == [3j, 1.5j, -3j]:
-            pytest.xfail('rocBLAS not implemented')
         a = xp.array(self.input, dtype)
         out = xp.roots(xp.poly1d(a))
         return xp.sort(out)

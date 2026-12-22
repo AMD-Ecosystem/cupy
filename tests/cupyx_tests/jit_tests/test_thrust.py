@@ -131,10 +131,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_equal(self, order):
-        if runtime.is_hip:
-            # TODO(asi1024): Fix compile error.
-            pytest.skip('Skip rocm thrust::equal test')
-
         @jit.rawkernel()
         def equal(x, y, z):
             i = jit.threadIdx.x
@@ -449,9 +445,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_mismatch_iterator(self, order):
-        if runtime.is_hip:
-            pytest.xfail('HIP does not support pair of pointer type')
-
         @jit.rawkernel()
         def mismatch(x1, x2, out1, out2):
             i = jit.threadIdx.x
@@ -926,9 +919,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_sort(self, order):
-        if runtime.is_hip:
-            pytest.skip('See https://github.com/cupy/cupy/pull/7162')
-
         @jit.rawkernel()
         def sort(x):
             i = jit.threadIdx.x
@@ -945,9 +935,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_sort_by_key(self, order):
-        if runtime.is_hip:
-            pytest.skip('See https://github.com/cupy/cupy/pull/7162')
-
         @jit.rawkernel()
         def sort_by_key(x, y):
             i = jit.threadIdx.x
@@ -978,9 +965,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_stable_sort(self, order):
-        if runtime.is_hip:
-            pytest.skip('See https://github.com/cupy/cupy/pull/7162')
-
         @jit.rawkernel()
         def stable_sort(x):
             i = jit.threadIdx.x
@@ -998,9 +982,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_stable_sort_by_key(self, order):
-        if runtime.is_hip:
-            pytest.skip('See https://github.com/cupy/cupy/pull/7162')
-
         @jit.rawkernel()
         def stable_sort_by_key(x, y):
             i = jit.threadIdx.x
@@ -1031,9 +1012,6 @@ class TestThrust:
 
     @pytest.mark.parametrize('order', ['C', 'F'])
     def test_swap_ranges(self, order):
-        if runtime.is_hip:
-            pytest.skip('See https://github.com/cupy/cupy/pull/7162')
-
         @jit.rawkernel()
         def swap_ranges(x, y):
             i = jit.threadIdx.x
