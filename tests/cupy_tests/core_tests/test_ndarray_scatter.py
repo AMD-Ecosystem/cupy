@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import pytest
-
 import numpy
 
 import cupy
@@ -118,8 +116,6 @@ class TestScatterParametrized:
                          numpy.float64])
     @testing.numpy_cupy_array_equal()
     def test_scatter_add(self, xp, dtype):
-        if cupy.cuda.runtime.is_hip and dtype == numpy.float16:
-            pytest.skip('atomicAdd does not support float16 in HIP')
         a = xp.zeros(self.shape, dtype)
         xp.add.at(a, self.slices, self.value)
         return a
@@ -147,8 +143,6 @@ class TestScatterAdd:
                          numpy.uint64, numpy.ulonglong, numpy.float16,
                          numpy.float64])
     def test_scatter_add_cupy_arguments(self, dtype):
-        if cupy.cuda.runtime.is_hip and dtype == numpy.float16:
-            pytest.skip('atomicAdd does not support float16 in HIP')
         shape = (2, 3)
         a = cupy.zeros(shape, dtype)
         slices = (cupy.array([1, 1]), slice(None))
@@ -160,8 +154,6 @@ class TestScatterAdd:
                          numpy.uint64, numpy.ulonglong, numpy.float16,
                          numpy.float64])
     def test_scatter_add_cupy_arguments_mask(self, dtype):
-        if cupy.cuda.runtime.is_hip and dtype == numpy.float16:
-            pytest.skip('atomicAdd does not support float16 in HIP')
         shape = (2, 3)
         a = cupy.zeros(shape, dtype)
         slices = (cupy.array([True, False]), slice(None))
@@ -174,11 +166,6 @@ class TestScatterAdd:
          numpy.ulonglong, numpy.float16, numpy.float64],
         names=['src_dtype', 'dst_dtype'])
     def test_scatter_add_differnt_dtypes(self, src_dtype, dst_dtype):
-        if (
-                cupy.cuda.runtime.is_hip
-                and (src_dtype == numpy.float16
-                     or dst_dtype == numpy.float16)):
-            pytest.skip('atomicAdd does not support float16 in HIP')
         shape = (2, 3)
         a = cupy.zeros(shape, dtype=src_dtype)
         value = cupy.array(1, dtype=dst_dtype)
@@ -194,11 +181,6 @@ class TestScatterAdd:
          numpy.ulonglong, numpy.float16, numpy.float64],
         names=['src_dtype', 'dst_dtype'])
     def test_scatter_add_differnt_dtypes_mask(self, src_dtype, dst_dtype):
-        if (
-                cupy.cuda.runtime.is_hip
-                and (src_dtype == numpy.float16
-                     or dst_dtype == numpy.float16)):
-            pytest.skip('atomicAdd does not support float16 in HIP')
         shape = (2, 3)
         a = cupy.zeros(shape, dtype=src_dtype)
         value = cupy.array(1, dtype=dst_dtype)
