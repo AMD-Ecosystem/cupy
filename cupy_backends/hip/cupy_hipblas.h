@@ -65,6 +65,8 @@ static hipblasDatatype_t convert_hipblasDatatype_t(cudaDataType_t type) {
         case 5 /* CUDA_C_64F */: return HIPBLAS_C_64F;
         case 6 /* CUDA_C_16F */: return HIPBLAS_C_16F;
         case 7 /* CUDA_C_8I */ : return HIPBLAS_C_8I;
+        case 10 /* CUDA_R_32I */: return HIPBLAS_R_32I;
+        case 11 /* CUDA_C_32I */: return HIPBLAS_C_32I;
         case 8 /* CUDA_R_8U */ : return HIPBLAS_R_8U;
         case 9 /* CUDA_C_8U */ : return HIPBLAS_C_8U;
 #if HIP_VERSION >= 70000000
