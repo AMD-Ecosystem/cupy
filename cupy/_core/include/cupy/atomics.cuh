@@ -52,6 +52,25 @@ __device__ long long atomicAdd(long long *address, long long val) {
 }
 
 
+#ifdef __HIPCC__
+// CUDA has these overloads, HIP only the unsigned ones.
+__device__ long long atomicAnd(long long *address, long long val) {
+    return atomicAnd(reinterpret_cast<unsigned long long*>(address),
+                     static_cast<unsigned long long>(val));
+}
+
+__device__ long long atomicOr(long long *address, long long val) {
+    return atomicOr(reinterpret_cast<unsigned long long*>(address),
+                    static_cast<unsigned long long>(val));
+}
+
+__device__ long long atomicXor(long long *address, long long val) {
+    return atomicXor(reinterpret_cast<unsigned long long*>(address),
+                     static_cast<unsigned long long>(val));
+}
+#endif  // #ifdef __HIPCC__
+
+
 #if __HIPCC__
 #include <hip/hip_version.h>
 #endif  // #if __HIPCC__

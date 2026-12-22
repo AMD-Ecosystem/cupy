@@ -113,8 +113,6 @@ class TestUfuncAtAtomicOps:
     @testing.for_dtypes('iIlLqQ')
     @testing.numpy_cupy_array_equal()
     def test_at_bitwise_and(self, xp, dtype):
-        if cupy.cuda.runtime.is_hip and numpy.dtype(dtype).char in 'lq':
-            pytest.skip('atomicOr does not support int64 in HIP')
         shape = (50,)
         x = testing.shaped_random(shape, xp=xp, dtype=dtype, seed=0)
         indices = testing.shaped_random(
@@ -127,8 +125,6 @@ class TestUfuncAtAtomicOps:
     @testing.for_dtypes('iIlLqQ')
     @testing.numpy_cupy_array_equal()
     def test_at_bitwise_or(self, xp, dtype):
-        if cupy.cuda.runtime.is_hip and numpy.dtype(dtype).char in 'lq':
-            pytest.skip('atomicOr does not support int64 in HIP')
         shape = (50,)
         x = testing.shaped_random(shape, xp=xp, dtype=dtype, seed=0)
         indices = testing.shaped_random(
@@ -141,8 +137,6 @@ class TestUfuncAtAtomicOps:
     @testing.for_dtypes('iIlLqQ')
     @testing.numpy_cupy_array_equal()
     def test_at_bitwise_xor(self, xp, dtype):
-        if cupy.cuda.runtime.is_hip and numpy.dtype(dtype).char in 'lq':
-            pytest.skip('atomicXor does not support int64 in HIP')
         shape = (50,)
         x = testing.shaped_random(shape, xp=xp, dtype=dtype, seed=0)
         indices = testing.shaped_random(
