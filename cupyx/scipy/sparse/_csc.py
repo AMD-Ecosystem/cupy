@@ -173,8 +173,10 @@ class _csc_base(_compressed._compressed_sparse_matrix):
                 return self._with_data(self.data * other)
             elif other.ndim == 1:
                 self.sum_duplicates()
+                # The legacy csrmv, which hipSPARSE keeps, is int32-only.
                 if (
-                    cusparse.check_availability('csrmv')
+                    self.indices.dtype != cupy.int64
+                    and cusparse.check_availability('csrmv')
                     and (
                         not runtime.is_hip
                         or driver.get_build_version() >= 5_00_00000
@@ -182,18 +184,17 @@ class _csc_base(_compressed._compressed_sparse_matrix):
                 ):
                     # trans=True is buggy as of ROCm 4.2.0
                     csrmv = cusparse.csrmv
-                elif (cusparse.check_availability('spmv')
-                        and not runtime.is_hip):
-                    # trans=True is buggy as of ROCm 4.2.0
-                    # (I got HIPSPARSE_STATUS_INTERNAL_ERROR...)
+                elif cusparse.check_availability('spmv'):
                     csrmv = cusparse.spmv
                 else:
                     raise RuntimeError('no cuSPARSE spmv backend available')
                 return csrmv(self.T, cupy.asfortranarray(other), transa=True)
             elif other.ndim == 2:
                 self.sum_duplicates()
+                # The legacy csrmm2, which hipSPARSE keeps, is int32-only.
                 if (
-                    cusparse.check_availability('csrmm2')
+                    self.indices.dtype != cupy.int64
+                    and cusparse.check_availability('csrmm2')
                     and (
                         not runtime.is_hip
                         or driver.get_build_version() >= 5_00_00000

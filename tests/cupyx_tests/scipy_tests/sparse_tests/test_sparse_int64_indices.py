@@ -2530,6 +2530,35 @@ class TestInt64EmptyEdgeCases:
         assert promoted.has_sorted_indices
 
 
+class TestInt64DenseProduct:
+    """Products with dense vectors and matrices."""
+
+    @pytest.mark.parametrize('fmt', ['csr', 'csc'])
+    @pytest.mark.parametrize('trans', [False, True])
+    @pytest.mark.parametrize('ndim', [1, 2])
+    def test_matches_int32(self, fmt, trans, ndim):
+        dense = cupy.arange(35.).reshape(7, 5) % 3
+        m = getattr(sparse, fmt + '_matrix')(dense)
+        m64 = cusparse._with_indices_dtype(m, cupy.int64)
+        if trans:
+            m, m64 = m.T, m64.T
+        assert m64.indices.dtype == cupy.int64
+        x = cupy.arange(1., m.shape[1] * 3 ** (ndim - 1) + 1)
+        if ndim == 2:
+            x = x.reshape(m.shape[1], 3)
+        cupy.testing.assert_allclose(m64 @ x, m.toarray() @ x)
+
+    @pytest.mark.parametrize('name', ['csrmv', 'csrmm', 'csrmm2'])
+    def test_legacy_rejects_int64(self, name):
+        if not cusparse.check_availability(name):
+            pytest.skip(f'{name} is not available')
+        m = cusparse._with_indices_dtype(
+            sparse.csr_matrix(cupy.eye(5)), cupy.int64)
+        x = cupy.ones((5, 1), order='F')
+        with pytest.raises(ValueError, match='int32-only'):
+            getattr(cusparse, name)(m, x[:, 0] if name == 'csrmv' else x)
+
+
 class TestInt64SumAxis:
     """sum(axis=0) and sum(axis=1) with int64 indices.
 
