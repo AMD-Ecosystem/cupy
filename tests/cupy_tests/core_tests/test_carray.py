@@ -68,9 +68,6 @@ class TestCArray32BitBoundary:
     def teardown_method(self):
         cupy.get_default_memory_pool().free_all_blocks()
 
-    # HIP is known to fail with sizes > 2**32-1024
-    @pytest.mark.skipif(
-        cupy.cuda.runtime.is_hip, reason='HIP does not support this')
     def test(self, size):
         # Elementwise
         a = cupy.full((1, size), 7, dtype=cupy.int8)
@@ -79,9 +76,6 @@ class TestCArray32BitBoundary:
         # Explicitly specify the dtype to absorb Linux/Windows difference.
         assert result.sum(dtype=cupy.int64) == size * 7
 
-    # HIP is known to fail with sizes > 2**32-1024
-    @pytest.mark.skipif(
-        cupy.cuda.runtime.is_hip, reason='HIP does not support this')
     def test_assign(self, size):
         a = cupy.zeros(size, dtype=cupy.int8)
         a[-1] = 1.0

@@ -140,8 +140,6 @@ class TestNewDLPackConversion:
     def pool(self, request):
         self.memory = request.param
         if self.memory == 'managed':
-            if cuda.runtime.is_hip:
-                pytest.skip('HIP does not support managed memory')
             old_pool = cupy.get_default_memory_pool()
             new_pool = cuda.MemoryPool(cuda.malloc_managed)
             cuda.set_allocator(new_pool.malloc)
@@ -249,6 +247,9 @@ class TestNewDLPackConversion:
         #       NumPy 1.x support.
         # If (and only if) the device is managed, we also support exporting
         # to CPU.
+        if cuda.runtime.is_hip and self.memory == 'managed':
+            pytest.skip('HIP exports managed memory to CPU as a copy')
+
         orig_array = _gen_array("float32")
 
         arr1 = numpy.from_dlpack(
