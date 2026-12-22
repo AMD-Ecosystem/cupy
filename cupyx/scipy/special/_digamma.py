@@ -12,6 +12,7 @@ from __future__ import annotations
 
 
 from cupy import _core
+from cupyx.scipy.special._xsf import xsf_complex_definition
 
 
 polevl_definition = '''
@@ -32,7 +33,8 @@ template<int N> static __device__ double polevl(double x, double coef[])
 '''
 
 
-digamma_preamble = "#include <cupy/xsf/digamma.h>"
+digamma_preamble = (
+    "#include <cupy/xsf/digamma.h>" + xsf_complex_definition)
 
 
 digamma = _core.create_ufunc(
@@ -45,7 +47,7 @@ digamma = _core.create_ufunc(
         'F->F',
         'D->D',
     ),
-    'out0 = xsf::digamma(in0)',
+    'out0 = from_xsf(xsf::digamma(to_xsf(in0)))',
     preamble=digamma_preamble,
     doc="""The digamma function.
 
