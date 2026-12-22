@@ -6,6 +6,7 @@ import pytest
 
 import cupy
 from cupy.cuda import driver
+from cupy.cuda import pinned_memory
 from cupy.cuda import runtime
 
 
@@ -67,14 +68,15 @@ def test_pointer_get_memory_type():
         assert (runtime.pointerGetMemoryType(pinned)
                 == runtime.pointerGetAttributes(pinned).type
                 == runtime.memoryTypeHost)
+        assert pinned_memory.is_memory_pinned(pinned)
+        assert not pinned_memory.is_memory_pinned(device_arr.data.ptr)
     finally:
         runtime.freeHost(pinned)
 
-    if not runtime.is_hip:
-        managed = runtime.mallocManaged(16)
-        try:
-            assert (runtime.pointerGetMemoryType(managed)
-                    == runtime.pointerGetAttributes(managed).type
-                    == runtime.memoryTypeManaged)
-        finally:
-            runtime.free(managed)
+    managed = runtime.mallocManaged(16)
+    try:
+        assert (runtime.pointerGetMemoryType(managed)
+                == runtime.pointerGetAttributes(managed).type
+                == runtime.memoryTypeManaged)
+    finally:
+        runtime.free(managed)
