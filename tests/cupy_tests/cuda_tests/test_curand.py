@@ -4,9 +4,11 @@ import pickle
 import unittest
 
 import numpy
+import pytest
 
 import cupy
 from cupy.cuda import curand
+from cupy.cuda import runtime
 
 
 class TestGenerateNormal(unittest.TestCase):
@@ -47,3 +49,11 @@ class TestExceptionPicklable(unittest.TestCase):
         e2 = pickle.loads(pickle.dumps(e1))
         assert e1.args == e2.args
         assert str(e1) == str(e2)
+
+
+@pytest.mark.skipif(not runtime.is_hip, reason='For ROCm/HIP environment')
+@pytest.mark.parametrize('status, name', [
+    (1000, 'HIPRAND_STATUS_NOT_IMPLEMENTED'),
+])
+def test_hip_status_names(status, name):
+    assert str(curand.CURANDError(status)) == name

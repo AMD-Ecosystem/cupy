@@ -96,6 +96,9 @@ STATUS = {
     999: 'CURAND_STATUS_INTERNAL_ERROR',
 }
 
+if runtime._is_hip_environment:
+    STATUS[1000] = 'HIPRAND_STATUS_NOT_IMPLEMENTED'
+
 
 class CURANDError(RuntimeError):
 

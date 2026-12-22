@@ -201,3 +201,13 @@ class TestCommSplit:
         for p in procs:
             p.join()
             assert p.exitcode == 0
+
+
+@pytest.mark.skipif(not (nccl_available and cuda.runtime.is_hip),
+                    reason='For ROCm/HIP environment with RCCL')
+@pytest.mark.parametrize('status, name', [
+    (7, 'NCCL_ERROR_IN_PROGRESS'),
+    (8, 'NCCL_ERROR_TIMEOUT'),
+])
+def test_status_names(status, name):
+    assert str(nccl.NcclError(status)).startswith(name + ': ')

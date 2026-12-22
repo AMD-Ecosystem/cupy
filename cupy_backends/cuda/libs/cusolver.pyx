@@ -1406,6 +1406,9 @@ cdef dict ROC_STATUS = {
     10: 'rocblas_status_size_unchanged',
     11: 'rocblas_status_invalid_value',
     12: 'rocblas_status_continue',
+    13: 'rocblas_status_check_numerics_fail',
+    14: 'rocblas_status_excluded_from_build',
+    15: 'rocblas_status_arch_mismatch',
 }
 
 
