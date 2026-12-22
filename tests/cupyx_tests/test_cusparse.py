@@ -1119,6 +1119,7 @@ class TestSpsm:
                 lhs, self.alpha * op_b, rtol=tol, atol=tol)
 
 
+@pytest.mark.skipif(runtime.is_hip, reason='for the cuSPARSE version table')
 class TestCheckAvailabilityVersionSkew:
     # Regression for the wheel-based CI: a wheel built against a newer
     # cuSPARSE (e.g. CUDA 13.3 in the build stage) is tested against an
