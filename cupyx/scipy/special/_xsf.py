@@ -3,8 +3,12 @@ from __future__ import annotations
 
 
 # CuPy kernels use thrust::complex. xsf uses it on CUDA, but std::complex on
-# HIP. Include the xsf header before this.
+# HIP. Include the xsf header before this. A fused kernel can contain this more
+# than once, hence the include guard.
 xsf_complex_definition = """
+
+#ifndef CUPY_XSF_COMPLEX_DEFINED
+#define CUPY_XSF_COMPLEX_DEFINED
 
 #ifdef __HIPCC__
 // Products and quotients of std::complex call these.
@@ -26,4 +30,6 @@ template <typename T>
 __device__ inline complex<T> from_xsf(xsf::cxx::complex<T> z) {
     return complex<T>(z.real(), z.imag());
 }
+
+#endif
 """
